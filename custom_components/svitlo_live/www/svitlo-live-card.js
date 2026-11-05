@@ -74,10 +74,16 @@ class SvitloLiveCardEditor extends HTMLElement {
           ${renderSwitch("emergency-switch", "Показувати сповіщення про екстрені відключення", "display: flex; align-items: center; margin-top: 4px;")}
 
           <div style="display: flex; align-items: center; justify-content: space-between; margin-top: 8px;">
-            <label style="font-weight: bold; font-size: 14px;">Сенсор повітряної тривоги (необов'язково):</label>
+            <label style="font-weight: bold; font-size: 14px;">Сенсор повітряної тривоги (червона) (необов'язково):</label>
             <button type="button" id="clear-air-alert" title="Очистити вибір" style="background: none; border: none; color: #ef5350; cursor: pointer; font-size: 12px; font-weight: 600; padding: 2px 4px; display: none;">✕ Очистити</button>
           </div>
           <div id="air-alert-picker-container" style="min-height: 50px; margin: 4px 0;"></div>
+
+          <div style="display: flex; align-items: center; justify-content: space-between; margin-top: 8px;">
+            <label style="font-weight: bold; font-size: 14px;">Сенсор повітряної тривоги (жовта) (необов'язково):</label>
+            <button type="button" id="clear-air-alert-yellow" title="Очистити вибір" style="background: none; border: none; color: #ef5350; cursor: pointer; font-size: 12px; font-weight: 600; padding: 2px 4px; display: none;">✕ Очистити</button>
+          </div>
+          <div id="air-alert-yellow-picker-container" style="min-height: 50px; margin: 4px 0;"></div>
 
           ${renderSwitch("air-alert-animation-switch", "Вмикати анімацію тривоги", "display: flex; align-items: center; margin-top: 4px;")}
 
@@ -249,6 +255,19 @@ class SvitloLiveCardEditor extends HTMLElement {
       airAlertContainer.innerHTML = "";
       airAlertContainer.appendChild(selector);
       this._airAlertSelector = selector;
+    }
+
+    const airAlertYellowContainer = this.querySelector("#air-alert-yellow-picker-container");
+    if (airAlertYellowContainer) {
+      const selector = document.createElement("ha-selector");
+      selector.hass = this._hass;
+      selector.selector = { entity: { domain: ['binary_sensor', 'input_boolean', 'switch', 'sensor'] } };
+      selector.addEventListener("value-changed", (ev) => {
+        this._valueChanged({ target: { configValue: 'air_alert_yellow_entity', value: ev.detail.value } });
+      });
+      airAlertYellowContainer.innerHTML = "";
+      airAlertYellowContainer.appendChild(selector);
+      this._airAlertYellowSelector = selector;
     }
 
     const scheduleContainer = this.querySelector("#schedule-picker-container");
@@ -424,6 +443,7 @@ class SvitloLiveCardEditor extends HTMLElement {
     setupClear('#clear-status', '_statusSelector', ['status_entity']);
     setupClear('#clear-emergency', '_emergencySelector', ['emergency_entity']);
     setupClear('#clear-air-alert', '_airAlertSelector', ['air_alert_entity']);
+    setupClear('#clear-air-alert-yellow', '_airAlertYellowSelector', ['air_alert_yellow_entity']);
     setupClear('#clear-schedule', '_scheduleSelector', ['schedule_entity']);
   }
 
@@ -461,6 +481,13 @@ class SvitloLiveCardEditor extends HTMLElement {
     }
     const clearAirAlert = this.querySelector("#clear-air-alert");
     if (clearAirAlert) clearAirAlert.style.display = this._config.air_alert_entity ? 'inline-block' : 'none';
+
+    if (this._airAlertYellowSelector) {
+      this._airAlertYellowSelector.hass = this._hass;
+      this._airAlertYellowSelector.value = this._config.air_alert_yellow_entity || '';
+    }
+    const clearAirAlertYellow = this.querySelector("#clear-air-alert-yellow");
+    if (clearAirAlertYellow) clearAirAlertYellow.style.display = this._config.air_alert_yellow_entity ? 'inline-block' : 'none';
 
     const ps = this.querySelector("#priority-switch");
     if (ps) ps.checked = this._config.use_status_entity || false;
@@ -714,6 +741,20 @@ class SvitloLiveCard extends HTMLElement {
             ha-card.air-alert-active {
               animation: air-alert-pulse 2s ease-in-out infinite;
               border: 3px solid rgba(255, 0, 0, 0.8);
+            }
+            @keyframes air-alert-yellow-pulse {
+              0%, 100% {
+                box-shadow: 0 0 8px 1px rgba(255, 200, 0, 0.6),
+                            0 0 12px 2px rgba(255, 200, 0, 0.4);
+              }
+              50% {
+                box-shadow: 0 0 12px 2px rgba(255, 200, 0, 0.9),
+                            0 0 18px 3px rgba(255, 200, 0, 0.6);
+              }
+            }
+            ha-card.air-alert-yellow-active {
+              animation: air-alert-yellow-pulse 2s ease-in-out infinite;
+              border: 3px solid rgba(255, 200, 0, 0.8);
             }
             .timeline-block {
                position: relative;
@@ -1268,21 +1309,20 @@ class SvitloLiveCard extends HTMLElement {
     if (eb) eb.style.display = isEmergency ? 'block' : 'none';
 
     // ПЕРЕВІРКА ПОВІТРЯНОЇ ТРИВОГИ
-    let isAirAlert = false;
-    if (config.air_alert_entity && config.air_alert_animation !== false) {
-      const airAlertState = hass.states[config.air_alert_entity];
-      if (airAlertState && (airAlertState.state === 'on' || airAlertState.state === 'true' || airAlertState.state === 'active')) {
-        isAirAlert = true;
-      }
-    }
+    const isAlertActive = (eid) => {
+      if (!eid) return false;
+      const st = hass.states[eid];
+      return !!st && (st.state === 'on' || st.state === 'true' || st.state === 'active');
+    };
+    const animationEnabled = config.air_alert_animation !== false;
+    const isAirAlert = animationEnabled && isAlertActive(config.air_alert_entity);
+    // Червона тривога має пріоритет над жовтою
+    const isAirAlertYellow = animationEnabled && !isAirAlert && isAlertActive(config.air_alert_yellow_entity);
 
     // Додаємо/прибираємо клас анімації
     if (card) {
-      if (isAirAlert) {
-        card.classList.add('air-alert-active');
-      } else {
-        card.classList.remove('air-alert-active');
-      }
+      card.classList.toggle('air-alert-active', isAirAlert);
+      card.classList.toggle('air-alert-yellow-active', isAirAlertYellow);
     }
 
     let rulerChangeTime = null;
