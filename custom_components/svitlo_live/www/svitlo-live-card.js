@@ -1,4 +1,4 @@
-console.info('%c SVITLO-LIVE-CARD %c v2.9.11 ', 'color: white; background: #0288d1; font-weight: 700;', 'color: #0288d1; background: white; font-weight: 700;');
+console.info('%c SVITLO-LIVE-CARD %c v2.9.12-beta.1 ', 'color: white; background: #0288d1; font-weight: 700;', 'color: #0288d1; background: white; font-weight: 700;');
 // Svitlo Live Card Editor
 class SvitloLiveCardEditor extends HTMLElement {
   setConfig(config) {
@@ -1082,6 +1082,8 @@ class SvitloLiveCard extends HTMLElement {
     if (statusEl) {
       const COLOR_ON = config.color_on || '#1b5e20';
       const COLOR_OFF = config.color_off || '#7f0000';
+      const COLOR_WARN = config.color_warning || '#f9a825';
+      const COLOR_WARN_TEXT = '#1a1a1a';
 
       const openMoreInfo = (eid) => {
         if (!eid) return;
@@ -1100,6 +1102,7 @@ class SvitloLiveCard extends HTMLElement {
         statusEl.style.boxShadow = '0 4px 12px rgba(0,0,0,0.25), inset 0 1px 0 rgba(255,255,255,0.15)';
         statusEl.style.padding = '4px 14px';
         statusEl.style.cursor = 'default';
+        statusEl.title = '';
         statusEl.onclick = null;
       } else if (!isToday && !isDynamic) {
         statusEl.innerHTML = '';
@@ -1109,6 +1112,7 @@ class SvitloLiveCard extends HTMLElement {
         statusEl.style.boxShadow = '0 4px 12px rgba(0,0,0,0.25), inset 0 1px 0 rgba(255,255,255,0.15)';
         statusEl.style.padding = '4px 14px';
         statusEl.style.cursor = 'default';
+        statusEl.title = '';
         statusEl.onclick = null;
       } else if (phaseData.length === 0) {
         // Стандартний режим (якщо сенсори напруги не налаштовано)
@@ -1119,6 +1123,7 @@ class SvitloLiveCard extends HTMLElement {
         statusEl.style.boxShadow = '0 4px 12px rgba(0,0,0,0.25), inset 0 1px 0 rgba(255,255,255,0.15)';
         statusEl.style.padding = '4px 14px';
         statusEl.style.cursor = 'default';
+        statusEl.title = '';
         statusEl.onclick = null;
       } else if (phaseData.length === 1) {
         // Однофазний режим з напругою замість "Є СВІТЛО"
@@ -1128,11 +1133,22 @@ class SvitloLiveCard extends HTMLElement {
         statusEl.style.padding = '4px 14px';
         statusEl.style.color = '#fff';
         statusEl.style.cursor = 'pointer';
+        statusEl.title = '';
         statusEl.onclick = () => openMoreInfo(p1.id);
 
         if (p1.isOff) {
-          statusEl.innerText = (p1.value !== null && p1.value > 0) ? `⚡ ${p1.valRound} ${p1.unit || 'В'}` : 'СВІТЛА НЕМА';
-          statusEl.style.background = COLOR_OFF;
+          const isVoltageWarning = useCustomStatus && !isOffCurrent;
+          if (isVoltageWarning) {
+            statusEl.innerText = (p1.value !== null && p1.value > 0) ? `⚡ ${p1.valRound} ${p1.unit || 'В'}` : 'НЕМАЄ НАПРУГИ';
+            statusEl.style.background = COLOR_WARN;
+            statusEl.style.color = COLOR_WARN_TEXT;
+            statusEl.title = (p1.value !== null && p1.value > 0)
+              ? `${p1.name}: ${p1.valRound} ${p1.unit || 'В'} (немає напруги, світло є за основним сенсором)`
+              : `${p1.name}: Немає напруги (світло є за основним сенсором)`;
+          } else {
+            statusEl.innerText = (p1.value !== null && p1.value > 0) ? `⚡ ${p1.valRound} ${p1.unit || 'В'}` : 'СВІТЛА НЕМА';
+            statusEl.style.background = COLOR_OFF;
+          }
         } else if (p1.valRound !== undefined && p1.valRound !== '—' && !isNaN(parseFloat(p1.valRound))) {
           statusEl.innerText = `⚡ ${p1.valRound} ${p1.unit || 'В'}`;
           statusEl.style.background = COLOR_ON;
@@ -1149,19 +1165,28 @@ class SvitloLiveCard extends HTMLElement {
         statusEl.style.boxShadow = 'none';
         statusEl.style.padding = '0';
         statusEl.style.cursor = 'default';
+        statusEl.title = '';
         statusEl.onclick = null;
         statusEl.innerHTML = `
           <div style="display: flex; gap: 4px; align-items: center; justify-content: flex-end; flex-wrap: wrap;">
             ${phaseData.map(p => {
               const isPhaseOff = p.isOff;
               const isUnknown = p.value === null && p.text === '—';
-              const bg = isUnknown ? (config.color_unknown || '#444444') : (isPhaseOff ? COLOR_OFF : COLOR_ON);
+              const isVoltageWarning = isPhaseOff && p.raw !== null && useCustomStatus && !isOffCurrent;
+              const bg = isVoltageWarning
+                ? COLOR_WARN
+                : (isUnknown ? (config.color_unknown || '#444444') : (isPhaseOff ? COLOR_OFF : COLOR_ON));
+              const textColor = isVoltageWarning ? COLOR_WARN_TEXT : '#fff';
               const valDisplay = (p.valRound !== undefined && p.valRound !== '—' && !isNaN(parseFloat(p.valRound)))
                 ? `${p.valRound}В`
                 : (isPhaseOff ? '0В' : p.text);
-              const pillTitle = isPhaseOff
-                ? (p.value !== null && p.value > 0 ? `${p.name}: ${p.valRound} ${p.unit || 'В'}` : `${p.name}: Світла нема`)
-                : `${p.name}: ${p.text}`;
+              const pillTitle = isVoltageWarning
+                ? (p.value !== null && p.value > 0
+                    ? `${p.name}: ${p.valRound} ${p.unit || 'В'} (немає напруги, світло є за основним сенсором)`
+                    : `${p.name}: Немає напруги (світло є за основним сенсором)`)
+                : (isPhaseOff
+                    ? (p.value !== null && p.value > 0 ? `${p.name}: ${p.valRound} ${p.unit || 'В'}` : `${p.name}: Світла нема`)
+                    : `${p.name}: ${p.text}`);
               return `
                 <div class="phase-pill" data-entity-id="${p.id}" title="${pillTitle}" style="
                   display: inline-flex;
@@ -1173,7 +1198,7 @@ class SvitloLiveCard extends HTMLElement {
                   font-weight: 700;
                   white-space: nowrap;
                   background: ${bg};
-                  color: #fff;
+                  color: ${textColor};
                   box-shadow: 0 2px 8px rgba(0,0,0,0.25), inset 0 1px 0 rgba(255,255,255,0.15);
                   letter-spacing: 0.2px;
                   cursor: pointer;
