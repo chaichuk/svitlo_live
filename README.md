@@ -60,6 +60,9 @@ The integration uses an enhanced API for the following regions, ensuring high re
 * **Zakarpattia Region**
 * **Zaporizhzhia Region**
 
+**Region powered by [vn-progr](https://github.com/vn-progr)'s parser ([gpv-voe-vinnytsia](https://github.com/vn-progr/gpv-voe-vinnytsia)):**
+* **Vinnytsia Region**
+
 *(Other regions are supported via svitlo.live API).*
 
 ---
@@ -131,6 +134,7 @@ You don't need to reinstall the integration to change your queue!
 ## 🤝 Credits
 
 * **[yaroslav2901](https://github.com/yaroslav2901)** — for developing the comprehensive parsers.
+* **[vn-progr](https://github.com/vn-progr)** — for developing the Vinnytsia Region parser ([gpv-voe-vinnytsia](https://github.com/vn-progr/gpv-voe-vinnytsia)).
 * **[vladmokryi](https://github.com/vladmokryi)** — for the initiative and contribution regarding the Poltava region update.
 
 ## 💡 Author

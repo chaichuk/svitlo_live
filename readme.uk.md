@@ -62,6 +62,9 @@
 * **Закарпатська область**
 * **Запорізька область**
 
+**Регіон, що працює завдяки парсеру [vn-progr](https://github.com/vn-progr) ([gpv-voe-vinnytsia](https://github.com/vn-progr/gpv-voe-vinnytsia)):**
+* **Вінницька область**
+
 *(Інші регіони підтримуються через API сайту svitlo.live).*
 
 ---
@@ -145,6 +148,7 @@
 ## 🤝 Подяки
 
 * **[yaroslav2901](https://github.com/yaroslav2901)** — за розробку комплексних парсерів, на яких в тому числі базується новий API.
+* **[vn-progr](https://github.com/vn-progr)** — за розробку парсера для Вінницької області ([gpv-voe-vinnytsia](https://github.com/vn-progr/gpv-voe-vinnytsia)).
 * **[vladmokryi](https://github.com/vladmokryi)** — за ініціативу та реалізацію підтримки Полтавської області.
 
 ## 💡 Автор

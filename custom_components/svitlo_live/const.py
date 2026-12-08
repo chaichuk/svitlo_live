@@ -51,6 +51,8 @@ NEW_API_REGIONS = {
     "zakarpatska-oblast",
     "zhytomyrska-oblast",
     "sumska-oblast",
+    # Вінницяобленерго (vn-progr/gpv-voe-vinnytsia)
+    "vinnitska-oblast",
 }
 
 
