@@ -37,11 +37,14 @@ An integration for **Home Assistant** that displays the current electricity supp
 
 ## 🌍 Supported Regions (Enhanced API)
 
-The integration now uses own API (thanks to [yaroslav2901](https://github.com/yaroslav2901) for the multiple regions parser) for the following regions, ensuring high reliability:
+The integration uses an enhanced API for the following regions, ensuring high reliability:
 
+**Own API (DTEK / YASNO):**
 * **Kyiv City** & **Kyiv Region**
 * **Dnipro City** (Dnem & CEK) & **Dnipropetrovsk Region**
 * **Odesa Region**
+
+**Regions powered by [yaroslav2901](https://github.com/yaroslav2901)'s parsers:**
 * **Lviv Region**
 * **Kharkiv Region**
 * **Poltava Region**
