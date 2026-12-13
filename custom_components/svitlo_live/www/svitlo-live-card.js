@@ -533,7 +533,9 @@ class SvitloLiveCardEditor extends HTMLElement {
     this.dispatchEvent(new CustomEvent("config-changed", { detail: { config: newConfig }, bubbles: true, composed: true }));
   }
 }
-customElements.define('svitlo-live-card-editor', SvitloLiveCardEditor);
+if (!customElements.get('svitlo-live-card-editor')) {
+  customElements.define('svitlo-live-card-editor', SvitloLiveCardEditor);
+}
 
 
 class SvitloLiveCard extends HTMLElement {
@@ -2079,10 +2081,45 @@ class SvitloLiveCard extends HTMLElement {
     return document.createElement("svitlo-live-card-editor");
   }
 
-  static getStubConfig(hass, entities, entityIds) {
-    const e = entityIds.find(id => hass.states[id]?.attributes?.today_48half);
+  static getStubConfig(hass, entities = [], entitiesFallback = []) {
+    const candidates = [
+      ...(Array.isArray(entities) ? entities : []),
+      ...(Array.isArray(entitiesFallback) ? entitiesFallback : []),
+      ...Object.keys(hass?.states || {}),
+    ];
+    const e =
+      candidates.find((id) => hass?.states?.[id]?.attributes?.today_48half) ||
+      candidates.find((id) => typeof id === 'string' && id.startsWith('calendar.svitlo_'));
     return { entity: e || '', title: '' };
   }
 }
 
-customElements.define('svitlo-live-card', SvitloLiveCard);
+if (!customElements.get('svitlo-live-card')) {
+  customElements.define('svitlo-live-card', SvitloLiveCard);
+}
+
+window.customCards = window.customCards || [];
+if (!window.customCards.some((card) => card.type === 'svitlo-live-card')) {
+  window.customCards.push({
+    type: 'svitlo-live-card',
+    name: 'Svitlo.live Card',
+    description: 'Графік та статус електропостачання Svitlo.live',
+    preview: true,
+    documentationURL: 'https://github.com/chaichuk/svitlo_live',
+    getEntitySuggestion: (hass, entityId) => {
+      if (
+        typeof entityId !== 'string' ||
+        (!entityId.startsWith('calendar.svitlo_') &&
+          !hass?.states?.[entityId]?.attributes?.today_48half)
+      ) {
+        return null;
+      }
+      return {
+        config: {
+          type: 'custom:svitlo-live-card',
+          entity: entityId,
+        },
+      };
+    },
+  });
+}
