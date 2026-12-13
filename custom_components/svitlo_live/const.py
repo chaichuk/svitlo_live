@@ -49,6 +49,7 @@ NEW_API_REGIONS = {
     "rivnenska-oblast",
     "ternopilska-oblast",
     "zakarpatska-oblast",
+    "zaporizka-oblast",
     "zhytomyrska-oblast",
     "sumska-oblast",
     # Вінницяобленерго (vn-progr/gpv-voe-vinnytsia)
