@@ -546,8 +546,14 @@ class SvitloLiveCard extends HTMLElement {
 
   _isStateOff(s) {
     if (!s) return false;
-    const val = String(s).toLowerCase();
-    return ['off', 'grid off', 'grid-off', 'unavailable', 'недоступний', 'недоступно', '0', 'false'].includes(val);
+    const val = String(s).toLowerCase().trim();
+    // Exact matches for common states
+    const exactOff = ['off', 'grid off', 'grid-off', 'off-grid', 'off grid', 'unavailable', 'недоступний', 'недоступно', '0', 'false'];
+    if (exactOff.includes(val)) return true;
+    // Word-based matching: handles "Off-grid", "off grid", "Grid: off", "світло: вимкнено" etc.
+    const normalized = val.replace(/[_\-]+/g, ' ');
+    const words = normalized.split(/\s+/);
+    return words.includes('off') || words.includes('вимкнено') || words.includes('немає');
   }
 
   _isStateUnknown(s) {
