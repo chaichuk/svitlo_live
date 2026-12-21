@@ -1,4 +1,4 @@
-console.info('%c SVITLO-LIVE-CARD %c v2.9.15 ', 'color: white; background: #0288d1; font-weight: 700;', 'color: #0288d1; background: white; font-weight: 700;');
+console.info('%c SVITLO-LIVE-CARD %c v2.9.16 ', 'color: white; background: #0288d1; font-weight: 700;', 'color: #0288d1; background: white; font-weight: 700;');
 
 function isSvitloCalendarEntity(hass, entityId) {
   if (typeof entityId !== 'string' || !entityId.startsWith('calendar.')) {
