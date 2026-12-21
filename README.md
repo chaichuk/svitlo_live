@@ -125,7 +125,7 @@ You don't need to reinstall the integration to change your queue!
 | ⏰ **Sensor** | `Next grid connection` | Next power-on time (if currently off) |
 | ⚠️ **Sensor** | `Next outage` | Next power-off time (if currently on) |
 | 🔄 **Sensor** | `Schedule updated` | Last successful API refresh |
-| 📅 **Calendar** | `calendar.svitlo_<region>_<queue>` |  “💡 Electricity available” events (Kyiv local time) |
+| 📅 **Calendar** | `Outages Schedule` | Planned power outage events (“❌ Відключення”, Kyiv local time; `entity_id` depends on device/area name) |
 | ⏳ **Sensor** | `Minutes to grid connection` | Countdown minutes until power restoration. |
 | ⏱ **Sensor** | `Minutes to outage` | Countdown minutes until power cut. |
 

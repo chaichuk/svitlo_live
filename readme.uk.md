@@ -127,7 +127,7 @@
 | ⏰ **Sensor** | `Next grid connection` | Час ввімкнення (якщо зараз вимкнено) |
 | ⚠️ **Sensor** | `Next outage` | Час вимкнення (якщо зараз ввімкнено) |
 | 🔄 **Sensor** | `Schedule updated` | Час останнього успішного оновлення даних |
-| 📅 **Calendar** | `calendar.svitlo_<region>_<queue>` | Події “💡 Electricity available” (Київський час) |
+| 📅 **Calendar** | `Графік відключень` (`Outages Schedule`) | Події планових відключень (“❌ Відключення”, київський час; `entity_id` залежить від назви пристрою чи приміщення) |
 | ⏳ **Sensor** | `Minutes to grid connection` | Хвилин до появи світла (зворотний відлік) |
 | ⏱ **Sensor** | `Minutes to outage` | Хвилин до відключення (зворотний відлік) |
 

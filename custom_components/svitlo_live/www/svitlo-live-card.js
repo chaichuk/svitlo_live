@@ -1,4 +1,16 @@
 console.info('%c SVITLO-LIVE-CARD %c v2.9.15 ', 'color: white; background: #0288d1; font-weight: 700;', 'color: #0288d1; background: white; font-weight: 700;');
+
+function isSvitloCalendarEntity(hass, entityId) {
+  if (typeof entityId !== 'string' || !entityId.startsWith('calendar.')) {
+    return false;
+  }
+  return (
+    hass?.entities?.[entityId]?.platform === 'svitlo_live' ||
+    Boolean(hass?.states?.[entityId]?.attributes?.today_48half) ||
+    entityId.startsWith('calendar.svitlo_')
+  );
+}
+
 // Svitlo Live Card Editor
 class SvitloLiveCardEditor extends HTMLElement {
   setConfig(config) {
@@ -16,9 +28,9 @@ class SvitloLiveCardEditor extends HTMLElement {
   _render() {
     if (!this._hass || !this._config) return;
 
-    const entities = Object.keys(this._hass.states).filter((eid) => {
-      return eid.startsWith("calendar.svitlo_");
-    });
+    const entities = Object.keys(this._hass.states || {}).filter((eid) =>
+      isSvitloCalendarEntity(this._hass, eid)
+    );
 
     const renderSwitch = (id, label, style = "") => {
       return `
@@ -166,21 +178,34 @@ class SvitloLiveCardEditor extends HTMLElement {
 
     const selector = this.querySelector("#entity-selector");
     if (selector) {
-      const currentCount = parseInt(selector.dataset.count || "0");
-      if (currentCount !== entities.length || selector.options.length <= 1) {
-        const currentVal = this._config.entity || "";
+      const sortedEntities = [...entities].sort();
+      const currentVal = this._config.entity || "";
+      const extraVal = currentVal && !sortedEntities.includes(currentVal) ? currentVal : "";
+      const renderKey = `${sortedEntities.join(",")}|${extraVal}`;
+      if (selector.dataset.entities !== renderKey || !selector.options || selector.options.length <= 1) {
+        const escapeHtml = (str) =>
+          String(str)
+            .replace(/&/g, "&amp;")
+            .replace(/</g, "&lt;")
+            .replace(/>/g, "&gt;")
+            .replace(/"/g, "&quot;");
+        const extraOption = extraVal
+          ? `<option value="${escapeHtml(extraVal)}">${escapeHtml(this._hass.states?.[extraVal]?.attributes?.friendly_name || extraVal)}</option>`
+          : "";
         const optionsHtml = `
-          <option value="" ${!currentVal ? "selected" : ""}>--- Оберіть зі списку (${entities.length} знайдено) ---</option>
-          ${entities.sort().map(eid => {
-          const state = this._hass.states[eid];
+          <option value="" ${!currentVal ? "selected" : ""}>--- Оберіть зі списку (${sortedEntities.length} знайдено) ---</option>
+          ${extraOption}
+          ${sortedEntities.map(eid => {
+          const state = this._hass.states?.[eid];
           const friendlyName = state?.attributes?.friendly_name || eid;
-          return `<option value="${eid}">${friendlyName}</option>`;
+          return `<option value="${escapeHtml(eid)}">${escapeHtml(friendlyName)}</option>`;
         }).join('')}
         `;
         selector.innerHTML = optionsHtml;
-        selector.dataset.count = entities.length;
+        selector.dataset.count = String(sortedEntities.length);
+        selector.dataset.entities = renderKey;
       }
-      if (this._config.entity) selector.value = this._config.entity;
+      selector.value = currentVal;
     }
 
     this._updateProperties();
@@ -2094,8 +2119,14 @@ class SvitloLiveCard extends HTMLElement {
       ...Object.keys(hass?.states || {}),
     ];
     const e =
-      candidates.find((id) => hass?.states?.[id]?.attributes?.today_48half) ||
-      candidates.find((id) => typeof id === 'string' && id.startsWith('calendar.svitlo_'));
+      candidates.find(
+        (id) =>
+          typeof id === 'string' &&
+          id.startsWith('calendar.') &&
+          (hass?.entities?.[id]?.platform === 'svitlo_live' ||
+            Boolean(hass?.states?.[id]?.attributes?.today_48half))
+      ) ||
+      candidates.find((id) => isSvitloCalendarEntity(hass, id));
     return { entity: e || '', title: '' };
   }
 }
@@ -2113,11 +2144,7 @@ if (!window.customCards.some((card) => card.type === 'svitlo-live-card')) {
     preview: true,
     documentationURL: 'https://github.com/chaichuk/svitlo_live',
     getEntitySuggestion: (hass, entityId) => {
-      if (
-        typeof entityId !== 'string' ||
-        (!entityId.startsWith('calendar.svitlo_') &&
-          !hass?.states?.[entityId]?.attributes?.today_48half)
-      ) {
+      if (!isSvitloCalendarEntity(hass, entityId)) {
         return null;
       }
       return {
